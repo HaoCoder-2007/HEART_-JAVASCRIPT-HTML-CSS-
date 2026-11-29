@@ -161,12 +161,14 @@ const vTracks = [
     { name: "To the moon - Hooligan", src: "music/VIE/Tothemoon.mp3", dateAdded: "2026-05-12" },
     { name: "Trafalgar D.Law -  Don Raemo, Bewata", src: "music/VIE/Trafalgardlaw.mp3", dateAdded: "2026-05-07" },
     { name: "Từng là - Vũ Cát Tường", src: "music/VIE/Tungla.mp3", dateAdded: "2026-05-22" },
+    { name: "Từng quen - Wren Evans", src: "music/VIE/Tungquen.mp3", dateAdded: "2026-11-29" },
     { name: "Vaicaunoicokhiennguoithaydoi - GREY D, Tlinh", src: "music/VIE/Vaicaunoicokhiennguoithaydoi.mp3", dateAdded: "2026-05-07" },
     { name: "Vạn vật như muốn ta bên nhau - RIO", src: "music/VIE/Vanvatnhumuontabennhau.mp3", dateAdded: "2026-05-07" },
     { name: "Và thế giới đã mất đi một người cô đơn - Marzuz, Changg", src: "music/VIE/Vathegioidamatdimotnguoicodon.mp3", dateAdded: "2026-05-07" },
     { name: "Vì anh đâu có biết - Madihu", src: "music/VIE/Vianhdaucobiet.mp3", dateAdded: "2026-09-20" },
     { name: "Wrong times - Dangrangto, Puppy", src: "music/VIE/Wrongtimes.mp3", dateAdded: "2026-05-13" },
     { name: "Xương rồng - Dangrangto", src: "music/VIE/Xuongrong.mp3", dateAdded: "2026-10-03" },
+    { name: "Yêu anh đi mẹ anh bán bánh mì - Phúc Du", src: "music/VIE/Yeuanhdimeanhbanbanhmi.mp3", dateAdded: "2026-11-29" },
     //{ name: "", src: "music/VIE/.mp3", dateAdded: "YYYY-MM-DD" },
 ];
 
@@ -2923,34 +2925,6 @@ function scheduleMidnightUpdate() {
     }, msUntilMidnight);
 }
 
-let silentAudioCtx = null;
-let silentInterval = null;
-
-function keepBackgroundAlive() {
-    try {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!silentAudioCtx) {
-            silentAudioCtx = new AudioContext();
-        }
-        
-        if (silentAudioCtx.state === 'suspended') {
-            silentAudioCtx.resume();
-        }
-
-        const oscillator = silentAudioCtx.createOscillator();
-        const gainNode = silentAudioCtx.createGain();
-        gainNode.gain.value = 0.0001;
-        
-        oscillator.connect(gainNode);
-        gainNode.connect(silentAudioCtx.destination);
-        
-        oscillator.start();
-        console.log("Đã kích hoạt cơ chế chạy ngầm thành công.");
-    } catch (e) {
-        console.log("Lỗi khởi tạo background audio:", e);
-    }
-}
-
 let wakeLock = null;
 
 async function requestWakeLock() {
@@ -2965,14 +2939,6 @@ async function requestWakeLock() {
         console.error(`Lỗi Wake Lock: ${err.name}, ${err.message}`);
     }
 }
-
-document.addEventListener('visibilitychange', async () => {
-    if (wakeLock !== null && document.visibilityState === 'visible') {
-        await requestWakeLock();
-    }
-});
-
-document.addEventListener('click', keepBackgroundAlive(), { once: true });
 
 function initWakeLock() {
     requestWakeLock();
