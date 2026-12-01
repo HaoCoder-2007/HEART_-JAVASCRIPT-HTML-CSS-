@@ -617,6 +617,51 @@ input[type="range"] {
     z-index: 2;
 }
 
+#album-btn,
+#resume-btn,
+#distance-btn,
+#timer-btn,
+#camera-btn,
+#weather-btn,
+#ai-assistant-btn,
+#gesture-assistant-btn {
+    transition: transform 0.4s ease, opacity 0.3s ease, visibility 0s linear 0s !important;
+}
+
+body.controls-idle #album-btn,
+body.controls-idle #resume-btn,
+body.controls-idle #distance-btn,
+body.controls-idle #timer-btn,
+body.controls-idle #camera-btn,
+body.controls-idle #weather-btn {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+    transform: translateX(calc(100% + 40px)) !important;
+    transition: transform 0.4s ease, opacity 0.3s ease, visibility 0s linear 0.4s !important;
+}
+
+body.controls-idle #ai-assistant-btn,
+body.controls-idle #gesture-assistant-btn,
+body.controls-idle .polaroid-card {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+    transform: translateX(calc(-100% - 40px)) !important;
+    transition: transform 0.4s ease, opacity 0.3s ease, visibility 0s linear 0.4s !important;
+}
+
+body.controls-idle #album-hover-text,
+body.controls-idle #resume-hover-text,
+body.controls-idle #distance-hover-text,
+body.controls-idle #timer-hover-text,
+body.controls-idle #timer-stop-hint,
+body.controls-idle #camera-hover-text,
+body.controls-idle #weather-hover-text {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
 @keyframes fadeIn {
     from { opacity: 0; transform: translateY(20px); }
     to { opacity: 1; transform: translateY(0); }

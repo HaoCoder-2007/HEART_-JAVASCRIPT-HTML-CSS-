@@ -607,6 +607,7 @@ let unplayedTracks = [];
 let trackHistory = [];
 const audio = document.getElementById("myAudio");
 audio.crossOrigin = "anonymous";
+audio.preload = "auto";
 const playPauseBtn = document.getElementById("playPauseBtn");
 const trackName = document.getElementById("track-name");
 const seekBar = document.getElementById("seek-bar");
@@ -626,6 +627,11 @@ function initVisualizer() {
 
     visualizerCanvas = document.getElementById('audio-visualizer');
     if (!visualizerCanvas) return;
+
+    if (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+        visualizerCanvas.style.display = 'none';
+        return;
+    }
     
     visualizerCanvas.style.opacity = '0';
     visualizerCanvas.style.transition = 'opacity 0.5s ease';
@@ -763,18 +769,59 @@ function isNewTrack(dateString) {
 
 let fadeInterval;
 let alarmFadeInterval = null;
+let playbackRequested = false;
+let playbackPending = false;
+let playbackAttemptId = 0;
 
 function playMusic() {
     if (visualizerCanvas) visualizerCanvas.style.opacity = '1';
     clearInterval(fadeInterval);
     const targetVolume = volumeBar.value / 100;
-    if ('mediaSession' in navigator) {
-        navigator.mediaSession.playbackState = "playing";
-    }
+    const attemptId = ++playbackAttemptId;
+    playbackRequested = true;
+
+    const handlePlaySuccess = () => {
+        if (attemptId !== playbackAttemptId) return;
+        playbackPending = false;
+        if ('mediaSession' in navigator) {
+            navigator.mediaSession.playbackState = "playing";
+        }
+    };
+
+    const handlePlayFailure = (error) => {
+        if (attemptId !== playbackAttemptId) return;
+        playbackPending = false;
+        clearInterval(fadeInterval);
+        audio.volume = targetVolume;
+        playPauseBtn.innerText = "▶︎";
+        if ('mediaSession' in navigator) {
+            navigator.mediaSession.playbackState = "paused";
+        }
+        console.error("Không thể phát nhạc:", error);
+        if (error.name === 'NotAllowedError' && document.visibilityState === 'visible') {
+            showCustomModal("Trình duyệt đã chặn phát nhạc tự động. Nhấn phát để tiếp tục.", false);
+        }
+    };
+
+    const requestPlayback = () => {
+        playbackPending = true;
+        try {
+            const playPromise = audio.play();
+            if (playPromise && typeof playPromise.then === 'function') {
+                playPromise.then(handlePlaySuccess).catch(handlePlayFailure);
+            } else {
+                handlePlaySuccess();
+            }
+        } catch (error) {
+            handlePlayFailure(error);
+            return false;
+        }
+        return true;
+    };
     
     if (targetVolume === 0) {
         audio.volume = 0;
-        audio.play();
+        requestPlayback();
         return;
     }
 
@@ -784,7 +831,7 @@ function playMusic() {
         audio.volume = 0;
     }
     
-    audio.play();
+    if (!requestPlayback()) return;
     const fadeStep = targetVolume / 20;
     
     fadeInterval = setInterval(() => {
@@ -799,6 +846,9 @@ function playMusic() {
 }
 
 function pauseMusic() {
+    playbackRequested = false;
+    playbackPending = false;
+    playbackAttemptId++;
     if ('mediaSession' in navigator) {
         navigator.mediaSession.playbackState = "paused";
     }
@@ -955,6 +1005,23 @@ document.getElementById("prevBtn").addEventListener("click", () => {
 audio.onended = () => {
     if (playlist.length > 0) playNextTrack();
 };
+
+document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || !playbackRequested || playbackPending) {
+        return;
+    }
+
+    try {
+        if (audioCtx && audioCtx.state === 'suspended') {
+            await audioCtx.resume();
+        }
+        if (audio.paused && !audio.ended) {
+            playMusic();
+        }
+    } catch (error) {
+        console.error("Không thể tiếp tục phát nhạc sau khi quay lại trang:", error);
+    }
+});
 
 function formatTime(seconds) {
     let min = Math.floor(seconds / 60);
@@ -2926,28 +2993,6 @@ function scheduleMidnightUpdate() {
         scheduleMidnightUpdate();
     }, msUntilMidnight);
 }
-
-let wakeLock = null;
-
-async function requestWakeLock() {
-    try {
-        if ('wakeLock' in navigator) {
-            wakeLock = await navigator.wakeLock.request('screen');
-            wakeLock.addEventListener('release', () => {
-                console.log('Screen Wake Lock được giải phóng');
-            });
-        }
-    } catch (err) {
-        console.error(`Lỗi Wake Lock: ${err.name}, ${err.message}`);
-    }
-}
-
-function initWakeLock() {
-    requestWakeLock();
-    setInterval(requestWakeLock, 60000);
-}
-
-window.addEventListener('click', initWakeLock, { once: true });
 
 function initDistanceMap() {
     const style = document.createElement('style');
@@ -5493,6 +5538,25 @@ function initCopyright() {
     });
 }
 
+function initIdleControlHiding() {
+    const idleDelay = 2000;
+    let idleTimeout;
+
+    function showControlsAndScheduleHide() {
+        document.body.classList.remove('controls-idle');
+        clearTimeout(idleTimeout);
+        idleTimeout = setTimeout(() => {
+            document.body.classList.add('controls-idle');
+        }, idleDelay);
+    }
+
+    window.addEventListener('pointermove', showControlsAndScheduleHide, { passive: true });
+    window.addEventListener('pointerdown', showControlsAndScheduleHide, { passive: true });
+    window.addEventListener('keydown', showControlsAndScheduleHide);
+
+    showControlsAndScheduleHide();
+}
+
 async function initializeApp() {
     try {
         const CONFIG_URL = "https://cdn.jsdelivr.net/gh/HaoCoder-2007/Heart_config@main/config.json";
@@ -5525,6 +5589,7 @@ async function initializeApp() {
         initGestureAssistant();
         initCopyright();
         sendVisitNotification();
+        initIdleControlHiding();
 
     } catch (error) {
         console.error("Lỗi khởi tạo ứng dụng:", error.message);
