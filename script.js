@@ -156,6 +156,7 @@ const vTracks = [
     { name: "Thế giới thần tiên - Tlinh", src: "music/VIE/Thegioithantien.mp3", dateAdded: "2026-11-03" },
     { name: "Thích em hơi nhiều - Wren Evans", src: "music/VIE/Thichemhoinhieu.mp3", dateAdded: "2026-09-15" },
     { name: "Thích quá rùi nà - Tlinh, Trung Trần", src: "music/VIE/Thichquaruina.mp3", dateAdded: "2026-05-07" },
+    { name: "Thu đợi - Wren Evans", src: "music/VIE/Thudoi.mp3", dateAdded: "2026-12-06" },
     { name: "Tìm thấy nhau - SIVAN", src: "music/VIE/Timthaynhau.mp3", dateAdded: "2026-05-07" },
     { name: "Tình đắng như ly cà phê - Ngơ, Nân.", src: "music/VIE/Tinhdangnhulycaphe.mp3", dateAdded: "2026-07-16" },
     { name: "Tình yêu chậm trễ - MONSTAR", src: "music/VIE/Tinhyeuchamtre.mp3", dateAdded: "2026-06-19" },
