@@ -144,6 +144,7 @@ const vTracks = [
     { name: "Phong - VSTRA", src: "music/VIE/Phong.mp3", dateAdded: "2026-06-02" },
     { name: "Quên đặt tên - Phạm Nguyên Ngọc", src: "music/VIE/Quendatten.mp3", dateAdded: "2026-08-23" },
     { name: "Say đắm trong lần đầu - Winno", src: "music/VIE/Saydamtronglandau.mp3", dateAdded: "2026-10-03" },
+    { name: "Shhhhhhh.. - Wean, Tlinh", src: "music/VIE/Shhhhhhh...mp3", dateAdded: "2026-12-11" },
     { name: "Simp gái 808 - LowG", src: "music/VIE/Simpgai808.mp3", dateAdded: "2026-07-24" },
     { name: "Sinh ra đã là thứ đối lập nhau - Da LAB, Badbies", src: "music/VIE/Sinhradalathudoilapnhau.mp3", dateAdded: "2026-05-10" },
     { name: "Sống cho hết đời thanh xuân 3 - BCTM, TNS", src: "music/VIE/Songchohetdoithanhxuan3.mp3", dateAdded: "2026-07-05" },
@@ -2996,6 +2997,66 @@ function scheduleMidnightUpdate() {
         scheduleMidnightUpdate();
     }, msUntilMidnight);
 }
+
+let wakeLock = null;
+let wakeLockRequest = null;
+
+async function requestPlaybackWakeLock() {
+    if (!('wakeLock' in navigator) || document.visibilityState !== 'visible' ||
+        audio.paused || audio.ended || wakeLock || wakeLockRequest) {
+        return;
+    }
+
+    let request;
+    try {
+        request = navigator.wakeLock.request('screen');
+        wakeLockRequest = request;
+        const sentinel = await request;
+        if (wakeLockRequest === request) {
+            wakeLockRequest = null;
+        }
+
+        if (audio.paused || audio.ended || document.visibilityState !== 'visible') {
+            await sentinel.release();
+            return;
+        }
+
+        wakeLock = sentinel;
+        sentinel.addEventListener('release', () => {
+            if (wakeLock === sentinel) {
+                wakeLock = null;
+            }
+        });
+    } catch (error) {
+        if (request && wakeLockRequest === request) {
+            wakeLockRequest = null;
+        }
+        console.error(`Không thể giữ màn hình sáng: ${error.name}, ${error.message}`);
+    }
+}
+
+async function releasePlaybackWakeLock() {
+    const sentinel = wakeLock;
+    wakeLock = null;
+
+    if (sentinel && !sentinel.released) {
+        try {
+            await sentinel.release();
+        } catch (error) {
+            console.error(`Không thể nhả khóa màn hình: ${error.name}, ${error.message}`);
+        }
+    }
+}
+
+audio.addEventListener('play', requestPlaybackWakeLock);
+audio.addEventListener('pause', releasePlaybackWakeLock);
+audio.addEventListener('ended', releasePlaybackWakeLock);
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && !audio.paused && !audio.ended) {
+        requestPlaybackWakeLock();
+    }
+});
 
 function initDistanceMap() {
     const style = document.createElement('style');
